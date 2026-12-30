@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — مهامي Pro (Arabic To-Do App)
+// ===============================================================
+//
+// Collection path: users/{userId}/data/state
+// Document ID: state (single synced workspace state document per user)
+// Access: Strictly private to the authenticated owner (request.auth.uid == userId)
+// Fields:
+//   - version: number (required, 1..1000) - Schema/state version number
+//   - hasDemoData: bool (required) - Whether initial demo data was seeded
+//   - tasks: list (required, max 5000 items) - User's task objects
+//   - projects: list (required, max 500 items) - User's project objects
+//   - tags: list (required, max 500 items) - User's tag objects
+//   - settings: map (required, max 100 keys) - User's workspace preferences
+//   - updatedAt: number (required, > 0) - Client sync timestamp (epoch ms)
+//
+// All other collections and documents are denied by default.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path identified by userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that all required fields are present in the document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that a field is a list within a maximum size limit
+    function isValidList(listData, maxSize) {
+      return listData is list && listData.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidWorkspaceState(data) {
+      let allowedFields = [
+        'version',
+        'hasDemoData',
+        'tasks',
+        'projects',
+        'tags',
+        'settings',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.version is number &&
+             data.version >= 1 &&
+             data.version <= 1000 &&
+             data.hasDemoData is bool &&
+             isValidList(data.tasks, 5000) &&
+             isValidList(data.projects, 500) &&
+             isValidList(data.tags, 500) &&
+             data.settings is map &&
+             data.settings.size() <= 100 &&
+             data.updatedAt is number &&
+             data.updatedAt > 0;
+    }
+
+    // ===============================================================
+    // User Workspace State Rules
+    // ===============================================================
+
+    match /users/{userId}/data/state {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidWorkspaceState(request.resource.data);
+      allow update: if isOwner(userId) && isValidWorkspaceState(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // ===============================================================
+    // Default Deny All Other Paths
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

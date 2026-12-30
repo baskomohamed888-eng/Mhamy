@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6366f1" id="metaThemeColor">
+  <meta name="description" content="مهامي Pro - أداة تتبع مهام وتنظيم إنتاجية عربية متطورة واحترافية">
+  <title>مهامي Pro — أداة تتبع المهام الاحترافية</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Mobile backdrop -->
+    <div id="sidebarBackdrop" class="backdrop" hidden></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="التنقل الرئيسي">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="9" fill="currentColor" opacity="0.16"/><path d="M9 16.5l4.8 4.8L23 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <div class="brand-text">
+            <strong>مهامي Pro</strong>
+            <span class="brand-sub">إدارة مهام ذكية</span>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="إغلاق القائمة الجانبية" title="إغلاق">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <button id="sidebarNewTaskBtn" class="btn btn-primary btn-block sidebar-cta">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>مهمة جديدة</span>
+        <kbd>N</kbd>
+      </button>
+
+      <nav id="smartListsNav" class="sidebar-section" aria-label="القوائم الذكية"></nav>
+
+      <div class="sidebar-section">
+        <div class="section-heading">
+          <span>المشاريع</span>
+          <button id="addProjectBtn" class="icon-btn icon-btn-sm" aria-label="إضافة مشروع" title="مشروع جديد">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="projectsList" class="nav-list"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-heading">
+          <span>الوسوم</span>
+        </div>
+        <div id="tagsList" class="tags-cloud"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="openSyncBtn" class="sidebar-util-btn" title="المزامنة السحابية عبر Firebase">
+          <span id="syncBtnIcon">☁️</span>
+          <span id="syncBtnText">المزامنة السحابية</span>
+        </button>
+        <button id="openPomodoroBtn" class="sidebar-util-btn" title="مؤقت التركيز (بومودورو)">
+          <span>⏱️</span>
+          <span>بومودورو</span>
+          <span id="sidebarTimerBadge" class="badge badge-accent" hidden>25:00</span>
+        </button>
+        <div class="sidebar-footer-row">
+          <button id="themeToggleBtn" class="icon-btn" aria-label="تبديل السمة" title="السمة (فاتح/داكن/تلقائي)"></button>
+          <button id="cmdPaletteBtn" class="icon-btn" aria-label="لوحة الأوامر" title="لوحة الأوامر (Ctrl+K)">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <button id="shortcutsBtn" class="icon-btn" aria-label="اختصارات لوحة المفاتيح" title="الاختصارات (?)">
+            <svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 13h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <button id="settingsBtn" class="icon-btn" aria-label="الإعدادات" title="الإعدادات">
+            <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <main class="main-area" id="mainArea">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="فتح القائمة الجانبية">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <div class="page-title-wrap">
+            <h1 id="pageTitle" class="page-title">اليوم</h1>
+            <span id="pageSubtitle" class="page-subtitle"></span>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="17" height="17" class="search-icon" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="searchInput" type="search" placeholder="ابحث عن مهمة، ملاحظة، أو #وسم... (/)" aria-label="بحث في المهام">
+            <button id="clearSearchBtn" class="icon-btn icon-btn-xs" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+        </div>
+
+        <div class="topbar-end">
+          <button id="undoBtn" class="icon-btn" aria-label="تراجع" title="تراجع (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20v-7a4 4 0 0 0-4-4H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <button id="redoBtn" class="icon-btn" aria-label="إعادة" title="إعادة (Ctrl+Y)" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 20v-7a4 4 0 0 1 4-4h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <button id="bulkModeBtn" class="btn btn-ghost btn-sm" title="تحديد متعدد">
+            <span>تحديد</span>
+          </button>
+          <button id="toggleFiltersBtn" class="btn btn-ghost btn-sm" title="فلاتر وترتيب">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 5h18l-7 8v6l-4-2v-4L3 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span class="hide-xs">فلتر</span>
+            <span id="activeFilterDot" class="filter-dot" hidden></span>
+          </button>
+          <button id="printBtn" class="icon-btn hide-xs" aria-label="طباعة" title="طباعة القائمة">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- View Switcher + Quick Add -->
+      <div class="toolbar">
+        <div class="view-tabs" role="tablist" aria-label="طرق العرض">
+          <button class="view-tab active" data-view="list" role="tab" aria-selected="true" title="القائمة (1)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>قائمة</span>
+          </button>
+          <button class="view-tab" data-view="kanban" role="tab" aria-selected="false" title="كانبان (2)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="5" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10" y="4" width="5" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="17" y="4" width="4" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span>كانبان</span>
+          </button>
+          <button class="view-tab" data-view="calendar" role="tab" aria-selected="false" title="التقويم (3)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="4" width="18" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>تقويم</span>
+          </button>
+          <button class="view-tab" data-view="matrix" role="tab" aria-selected="false" title="مصفوفة أيزنهاور (4)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <span>مصفوفة</span>
+          </button>
+          <button class="view-tab" data-view="stats" role="tab" aria-selected="false" title="الإحصائيات (5)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>إحصائيات</span>
+          </button>
+        </div>
+
+        <div class="toolbar-controls" id="listControls">
+          <label class="inline-select">
+            <span>تجميع:</span>
+            <select id="groupBySelect" aria-label="تجميع المهام حسب">
+              <option value="none">بدون</option>
+              <option value="date">التاريخ</option>
+              <option value="project">المشروع</option>
+              <option value="priority">الأولوية</option>
+              <option value="status">الحالة</option>
+            </select>
+          </label>
+          <label class="inline-select">
+            <span>ترتيب:</span>
+            <select id="sortBySelect" aria-label="ترتيب المهام حسب">
+              <option value="manual">يدوي</option>
+              <option value="due">تاريخ الاستحقاق</option>
+              <option value="priority">الأولوية</option>
+              <option value="created">تاريخ الإنشاء</option>
+              <option value="title">أبجدي</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Filter Panel -->
+      <div id="filterBar" class="filter-bar" hidden>
+        <div class="filter-group">
+          <label>الأولوية
+            <select id="filterPriority">
+              <option value="">الكل</option>
+              <option value="4">P1 - عاجلة</option>
+              <option value="3">P2 - عالية</option>
+              <option value="2">P3 - متوسطة</option>
+              <option value="1">P4 - منخفضة</option>
+              <option value="0">بدون أولوية</option>
+            </select>
+          </label>
+          <label>الحالة
+            <select id="filterStatus">
+              <option value="">الكل</option>
+              <option value="todo">قيد الانتظار</option>
+              <option value="in-progress">جاري التنفيذ</option>
+              <option value="done">مكتملة</option>
+            </select>
+          </label>
+          <label>المشروع
+            <select id="filterProject"></select>
+          </label>
+          <label>الوسم
+            <select id="filterTag"></select>
+          </label>
+          <label>من تاريخ
+            <input type="date" id="filterDateFrom">
+          </label>
+          <label>إلى تاريخ
+            <input type="date" id="filterDateTo">
+          </label>
+        </div>
+        <button id="resetFiltersBtn" class="btn btn-ghost btn-sm">مسح الفلاتر</button>
+      </div>
+
+      <!-- Quick Add Bar -->
+      <section class="quick-add-wrap" id="quickAddSection" aria-label="إضافة مهمة سريعة">
+        <form id="quickAddForm" class="quick-add" autocomplete="off">
+          <span class="quick-add-plus" aria-hidden="true">+</span>
+          <input
+            id="quickAddInput"
+            type="text"
+            placeholder="أضف مهمة بسرعة... مثال: اجتماع الفريق غدا 5م #عمل @التطوير !1 كل أسبوع"
+            aria-label="نص المهمة الجديدة"
+          >
+          <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
+        </form>
+        <div id="quickAddPreview" class="parse-preview" hidden></div>
+      </section>
+
+      <!-- Bulk Action Bar -->
+      <div id="bulkBar" class="bulk-bar" hidden>
+        <div class="bulk-info">
+          <label class="checkbox-label">
+            <input type="checkbox" id="bulkSelectAll">
+            <span>تحديد الكل</span>
+          </label>
+          <span id="bulkCount" class="badge">0 محددة</span>
+        </div>
+        <div class="bulk-actions">
+          <button id="bulkCompleteBtn" class="btn btn-sm btn-ghost">✓ إكمال</button>
+          <select id="bulkMoveProject" aria-label="نقل إلى مشروع" class="bulk-select"></select>
+          <select id="bulkSetPriority" aria-label="تعيين الأولوية" class="bulk-select">
+            <option value="">تعيين أولوية...</option>
+            <option value="4">P1 عاجلة</option>
+            <option value="3">P2 عالية</option>
+            <option value="2">P3 متوسطة</option>
+            <option value="1">P4 منخفضة</option>
+            <option value="0">بدون</option>
+          </select>
+          <button id="bulkArchiveBtn" class="btn btn-sm btn-ghost">أرشفة</button>
+          <button id="bulkDeleteBtn" class="btn btn-sm btn-danger">حذف</button>
+          <button id="bulkCancelBtn" class="btn btn-sm btn-ghost">إلغاء</button>
+        </div>
+      </div>
+
+      <!-- Active View Container -->
+      <div id="viewContainer" class="view-container"></div>
+    </main>
+
+    <!-- Task Detail Side Panel -->
+    <aside id="detailPanel" class="detail-panel" aria-label="تفاصيل المهمة" hidden></aside>
+  </div>
+
+  <!-- Floating Pomodoro Mini Widget -->
+  <div id="pomodoroWidget" class="pomo-widget" hidden>
+    <div class="pomo-header">
+      <div class="pomo-tabs">
+        <button class="pomo-mode active" data-mode="focus">تركيز</button>
+        <button class="pomo-mode" data-mode="short">راحة قصيرة</button>
+        <button class="pomo-mode" data-mode="long">راحة طويلة</button>
+      </div>
+      <button id="closePomoBtn" class="icon-btn icon-btn-xs" aria-label="إغلاق المؤقت">✕</button>
+    </div>
+    <div class="pomo-display-wrap">
+      <svg class="pomo-ring" viewBox="0 0 120 120" width="136" height="136">
+        <circle class="pomo-ring-bg" cx="60" cy="60" r="52"/>
+        <circle id="pomoRingProgress" class="pomo-ring-fg" cx="60" cy="60" r="52"/>
+      </svg>
+      <div id="pomoTimeDisplay" class="pomo-time">25:00</div>
+    </div>
+    <div id="pomoTaskLabel" class="pomo-task-label">اختر مهمة لربط الوقت بها</div>
+    <select id="pomoTaskSelect" class="pomo-task-select" aria-label="اختر مهمة للتركيز عليها"></select>
+    <div class="pomo-controls">
+      <button id="pomoToggleBtn" class="btn btn-primary btn-sm">بدء</button>
+      <button id="pomoResetBtn" class="btn btn-ghost btn-sm">إعادة</button>
+      <span id="pomoSessionCount" class="badge">0 جلسات</span>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmdModal" class="modal-backdrop" hidden>
+    <div class="modal cmd-modal" role="dialog" aria-modal="true" aria-label="لوحة الأوامر">
+      <div class="cmd-input-wrap">
+        <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="cmdInput" type="text" placeholder="اكتب أمرًا أو ابحث عن مهمة أو مشروع..." autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="cmdResults" class="cmd-results" role="listbox"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal Container (Settings / Project / Shortcuts / Confirm) -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div id="modalCard" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Hidden file input for JSON import -->
+  <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/store.js"></script>
+  <script defer src="./js/firebase-sync.js"></script>
+  <script defer src="./js/views.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

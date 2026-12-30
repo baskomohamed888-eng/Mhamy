@@ -1,0 +1,20 @@
+{
+  "name": "مهامي Pro - أداة تتبع المهام الاحترافية",
+  "short_name": "مهامي Pro",
+  "description": "أداة تتبع مهام وتنظيم إنتاجية عربية متطورة تعمل دون اتصال مع كانبان وتقويم ومصفوفة أيزنهاور وبومودورو وإحصائيات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
