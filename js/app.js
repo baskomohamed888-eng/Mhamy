@@ -1460,10 +1460,166 @@
     });
   }
 
+  function updateFriendsBadge(unreadCount) {
+    const badge = document.getElementById('friendsAlertBadge');
+    if (!badge) return;
+    const n = Number(unreadCount || 0);
+    badge.hidden = n <= 0;
+    badge.textContent = String(n);
+  }
+
+  function openFriendsModal() {
+    if (!firebaseSync || !firebaseSync.user) {
+      openSyncModal();
+      showToast('سجّل الدخول أولاً لإضافة أصدقائك ومتابعة التقدّم معاً');
+      return;
+    }
+
+    firebaseSync.markCheersRead();
+    const myCode = firebaseSync.friendCode || '';
+    const friends = firebaseSync.friends || [];
+    const cheers = firebaseSync.cheers || [];
+
+    const friendCards = friends.length
+      ? friends.map((f) => {
+          const p = firebaseSync.friendProfiles.get(f.friendUid) || {};
+          const name = p.displayName || f.displayName || 'صديق';
+          const todayCount = p.completedToday ?? 0;
+          const weekCount = p.completedWeek ?? 0;
+          const streak = p.streak ?? 0;
+          const rate = p.completionRate ?? 0;
+          return `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-subtle);display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div>
+                <strong>${esc(name)}</strong>
+                <div style="font-size:11.5px;color:var(--text-faint)">${esc(f.friendCode || '')}</div>
+              </div>
+              <button type="button" class="icon-btn icon-btn-xs" data-remove-friend="${esc(f.friendUid)}" title="إزالة الصديق">✕</button>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px">
+              <span class="badge">اليوم: ${todayCount}</span>
+              <span class="badge">الأسبوع: ${weekCount}</span>
+              <span class="badge">السلسلة: ${streak} 🔥</span>
+              <span class="badge">الإنجاز: ${rate}%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, rate)}%;background:var(--success)"></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" data-cheer-uid="${esc(f.friendUid)}" data-cheer-emoji="👏" data-cheer-msg="أحسنت! استمر في التقدّم 👏">👏 أحسنت</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-cheer-uid="${esc(f.friendUid)}" data-cheer-emoji="🔥" data-cheer-msg="عاش! نشاط رائع اليوم 🔥">🔥 عاش</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-cheer-uid="${esc(f.friendUid)}" data-cheer-emoji="💪" data-cheer-msg="كمل بقوة، أنا أشاهد تقدمك 💪">💪 كمل</button>
+            </div>
+          </div>`;
+        }).join('')
+      : `<div style="text-align:center;padding:18px;color:var(--text-faint);border:1.5px dashed var(--border);border-radius:12px;font-size:13px">لا يوجد شركاء إنجاز بعد — شارك كودك مع صديقك أو أضف كوده بالأسفل!</div>`;
+
+    const cheerRows = cheers.length
+      ? cheers.slice(0, 6).map((c) => `
+          <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--bg-subtle);font-size:12.5px">
+            <span style="font-size:18px">${esc(c.emoji || '👏')}</span>
+            <div style="flex:1;min-width:0">
+              <strong>${esc(c.fromName || 'صديق')}</strong>: ${esc(c.message || '')}
+            </div>
+          </div>
+        `).join('')
+      : `<div style="font-size:12px;color:var(--text-faint)">لا توجد رسائل تشجيع بعد</div>`;
+
+    openModal(`
+      <div class="modal-header">
+        <h2>🤝 شركاء الإنجاز</h2>
+        <button class="icon-btn icon-btn-sm" id="modalCloseBtn">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="padding:10px 12px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent-border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div style="font-size:12.5px">كودك لمشاركته مع أصدقائك: <strong style="direction:ltr;display:inline-block">${esc(myCode)}</strong></div>
+          <button type="button" class="btn btn-primary btn-sm" id="copyMyCodeBtn">نسخ الكود</button>
+        </div>
+
+        <form id="addFriendForm" style="display:flex;gap:8px">
+          <input id="friendCodeInput" type="text" placeholder="أدخل كود الصديق (مثال: MH-ABC123)" style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg-subtle);direction:ltr">
+          <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
+        </form>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <strong style="font-size:13px">أصدقاؤك (${friends.length})</strong>
+          ${friendCards}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <strong style="font-size:13px">آخر رسائل التشجيع</strong>
+          ${cheerRows}
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary btn-sm" id="modalCloseBtn2">إغلاق</button></div>
+    `);
+
+    modalCard.dataset.modalType = 'friends';
+    document.getElementById('modalCloseBtn').onclick = () => { modalCard.dataset.modalType = ''; closeModal(); };
+    document.getElementById('modalCloseBtn2').onclick = () => { modalCard.dataset.modalType = ''; closeModal(); };
+
+    document.getElementById('copyMyCodeBtn').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(myCode);
+        showToast(`تم نسخ الكود: ${myCode}`);
+      } catch {
+        showToast(`كودك: ${myCode}`);
+      }
+    };
+
+    document.getElementById('addFriendForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('friendCodeInput');
+      try {
+        const added = await firebaseSync.addFriendByCode(input.value);
+        input.value = '';
+        showToast(`تمت إضافة "${added.displayName || 'صديق'}" 🎉`);
+        openFriendsModal();
+      } catch (err) {
+        showToast(err?.message || 'تعذرت إضافة الصديق');
+      }
+    });
+
+    modalCard.querySelectorAll('[data-cheer-uid]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        try {
+          await firebaseSync.sendCheer(btn.dataset.cheerUid, btn.dataset.cheerEmoji, btn.dataset.cheerMsg);
+          showToast('تم إرسال التشجيع لصديقك 🎉');
+        } catch (err) {
+          showToast(err?.message || 'فشل إرسال التشجيع');
+        }
+      });
+    });
+
+    modalCard.querySelectorAll('[data-remove-friend]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await firebaseSync.removeFriend(btn.dataset.removeFriend);
+        showToast('تمت إزالة الصديق');
+        openFriendsModal();
+      });
+    });
+  }
+
   document.getElementById('openSyncBtn').addEventListener('click', openSyncModal);
+  document.getElementById('openFriendsBtn').addEventListener('click', openFriendsModal);
+
+  window.addEventListener('todopro:friends-updated', () => {
+    if (!modalBackdrop.hidden && modalCard.dataset.modalType === 'friends') {
+      openFriendsModal();
+    }
+  });
 
   if (window.FirebaseSync) {
-    firebaseSync = new window.FirebaseSync(store, updateSyncButtonUI);
+    firebaseSync = new window.FirebaseSync(
+      store,
+      (info) => {
+        updateSyncButtonUI(info);
+        updateFriendsBadge(info.unreadCheers);
+      },
+      (cheer) => {
+        showToast(`${cheer.emoji || '👏'} ${cheer.fromName || 'صديق'}: ${cheer.message || ''}`, { duration: 7000 });
+        if (store.state.settings.soundEnabled) U.playBeep(820, 0.16, 0.1);
+        if (store.state.settings.confettiEnabled) U.launchConfetti();
+      }
+    );
     store.subscribe((_state, reason) => {
       if (reason !== 'remote-sync' && reason !== 'timer-tick') {
         firebaseSync.schedulePush();
