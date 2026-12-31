@@ -967,6 +967,86 @@ kbd {
   border-color: var(--accent);
 }
 
+/* Quran 30-Juz Tracker */
+.quran-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quran-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.quran-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.juz-card {
+  --juz-tint: var(--border-strong);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--juz-tint) 12%, var(--bg-elevated)) 0%, var(--bg-elevated) 100%);
+  border: 1px solid color-mix(in srgb, var(--juz-tint) 28%, var(--border));
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.juz-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.juz-card.partial { --juz-tint: var(--info); }
+.juz-card.complete { --juz-tint: var(--success); }
+
+.juz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.juz-parts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.juz-parts.halves {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.juz-part-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border-radius: var(--radius-xs);
+  padding: 6px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 150ms ease;
+}
+
+.juz-part-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.juz-part-btn.active {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
 .drag-handle {
   color: var(--text-faint);
   cursor: grab;
