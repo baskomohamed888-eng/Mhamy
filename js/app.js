@@ -16,6 +16,7 @@
     selectedTaskId: null,
     focusedTaskId: null,
     notesPreview: false,
+    expandedTaskIds: new Set(),
     bulkMode: false,
     bulkIds: new Set(),
     calYear: new Date().getFullYear(),
@@ -453,6 +454,22 @@
     if (act) {
       const action = act.dataset.action;
       const id = act.dataset.id;
+      if (action === 'toggle-subtasks') {
+        e.stopPropagation();
+        if (ui.expandedTaskIds.has(id)) ui.expandedTaskIds.delete(id);
+        else ui.expandedTaskIds.add(id);
+        renderMain({ skipDetail: true });
+        return;
+      }
+      if (action === 'delete-inline-subtask') {
+        e.stopPropagation();
+        store.deleteSubtask(act.dataset.taskId, act.dataset.subId);
+        return;
+      }
+      if (action === 'toggle-inline-subtask') {
+        e.stopPropagation();
+        return;
+      }
       if (action === 'toggle-complete') { e.stopPropagation(); handleToggleComplete(id, e); return; }
       if (action === 'toggle-pin') {
         e.stopPropagation();
@@ -504,6 +521,11 @@
       }
     }
 
+    if (e.target.closest('.inline-subtasks')) {
+      e.stopPropagation();
+      return;
+    }
+
     const card = e.target.closest('.task-card[data-task-id]');
     if (card) {
       const id = card.dataset.taskId;
@@ -518,6 +540,30 @@
         renderMain();
       }
     }
+  });
+
+  viewContainer.addEventListener('change', (e) => {
+    const act = e.target.closest('[data-action="toggle-inline-subtask"]');
+    if (act) {
+      e.stopPropagation();
+      store.toggleSubtask(act.dataset.taskId, act.dataset.subId);
+    }
+  });
+
+  viewContainer.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-inline-subtask-form]');
+    if (!form) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const taskId = form.dataset.inlineSubtaskForm;
+    const input = form.querySelector('input');
+    const val = input ? input.value.trim() : '';
+    if (!val) return;
+    store.addSubtask(taskId, val);
+    setTimeout(() => {
+      const nextInput = viewContainer.querySelector(`[data-inline-subtask-form="${taskId}"] input`);
+      if (nextInput) nextInput.focus();
+    }, 0);
   });
 
   /* Drag & Drop (List Reorder, Kanban Columns, Calendar Reschedule, Eisenhower Matrix) */

@@ -128,7 +128,17 @@
       meta.push(`<span class="meta-pill" title="تذكير: ${esc(task.reminder)}">🔔</span>`);
     }
     if (subtasks.length) {
-      meta.push(`<span class="subtask-mini"><span>${doneSub}/${subtasks.length}</span><span class="subtask-mini-bar"><span style="width:${subPct}%"></span></span></span>`);
+      const isExpanded = ui.expandedTaskIds && ui.expandedTaskIds.has(task.id);
+      meta.push(`<button type="button" class="subtask-toggle-btn ${isExpanded ? 'open' : ''}" data-action="toggle-subtasks" data-id="${esc(task.id)}" title="عرض/إخفاء المهام الفرعية">
+        <span class="subtask-mini"><span>${doneSub}/${subtasks.length}</span><span class="subtask-mini-bar"><span style="width:${subPct}%"></span></span></span>
+        <span class="chevron">▾</span>
+      </button>`);
+    } else if (!ui.bulkMode) {
+      const isExpanded = ui.expandedTaskIds && ui.expandedTaskIds.has(task.id);
+      meta.push(`<button type="button" class="subtask-toggle-btn ${isExpanded ? 'open' : ''}" data-action="toggle-subtasks" data-id="${esc(task.id)}" title="إضافة مهام فرعية">
+        <span>+ فرعية</span>
+        <span class="chevron">▾</span>
+      </button>`);
     }
     if (task.timeSpentSec > 0) {
       meta.push(`<span class="meta-pill" title="الوقت المستغرق">⏱️ ${esc(U.formatDuration(task.timeSpentSec))}</span>`);
@@ -146,26 +156,41 @@
     ].filter(Boolean).join(' ');
 
     const draggable = opts.draggable !== false && !ui.bulkMode;
+    const isExpanded = ui.expandedTaskIds && ui.expandedTaskIds.has(task.id);
+    const customTint = (!task.priority && project && project.color) ? `style="--card-tint:${esc(project.color)}"` : '';
 
-    return `<article class="${classes}" data-task-id="${esc(task.id)}" draggable="${draggable ? 'true' : 'false'}" tabindex="0" role="listitem">
-      ${ui.bulkMode
-        ? `<input type="checkbox" class="task-bulk-check" data-action="bulk-toggle" data-id="${esc(task.id)}" ${isCheckedBulk ? 'checked' : ''} aria-label="تحديد المهمة">`
-        : `<span class="drag-handle" aria-hidden="true" title="اسحب لإعادة الترتيب">⋮⋮</span>
-           <button type="button" class="task-check p${task.priority} ${isDone ? 'checked' : ''}" data-action="toggle-complete" data-id="${esc(task.id)}" aria-label="${isDone ? 'إعادة فتح المهمة' : 'إكمال المهمة'}">
-             ${isDone ? '<svg viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
-           </button>`
-      }
-      <div class="task-body" data-action="select-task" data-id="${esc(task.id)}">
-        <div class="task-title-row">
-          <span class="task-title">${esc(task.title)}</span>
+    return `<article class="${classes}" ${customTint} data-task-id="${esc(task.id)}" draggable="${draggable ? 'true' : 'false'}" tabindex="0" role="listitem">
+      <div class="task-card-main">
+        ${ui.bulkMode
+          ? `<input type="checkbox" class="task-bulk-check" data-action="bulk-toggle" data-id="${esc(task.id)}" ${isCheckedBulk ? 'checked' : ''} aria-label="تحديد المهمة">`
+          : `<span class="drag-handle" aria-hidden="true" title="اسحب لإعادة الترتيب">⋮⋮</span>
+             <button type="button" class="task-check p${task.priority} ${isDone ? 'checked' : ''}" data-action="toggle-complete" data-id="${esc(task.id)}" aria-label="${isDone ? 'إعادة فتح المهمة' : 'إكمال المهمة'}">
+               ${isDone ? '<svg viewBox="0 0 24 24" width="13" height="13"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}
+             </button>`
+        }
+        <div class="task-body" data-action="select-task" data-id="${esc(task.id)}">
+          <div class="task-title-row">
+            <span class="task-title">${esc(task.title)}</span>
+          </div>
+          ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
         </div>
-        ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
+        ${ui.bulkMode ? '' : `<div class="task-actions">
+          <button type="button" class="icon-btn icon-btn-xs pin-btn ${task.pinned ? 'pinned' : ''}" data-action="toggle-pin" data-id="${esc(task.id)}" title="${task.pinned ? 'إلغاء التثبيت' : 'تثبيت'}" aria-label="تثبيت">★</button>
+          <button type="button" class="icon-btn icon-btn-xs" data-action="focus-task" data-id="${esc(task.id)}" title="بدء مؤقت بومودورو للمهمة" aria-label="تركيز">⏱</button>
+          <button type="button" class="icon-btn icon-btn-xs" data-action="delete-task" data-id="${esc(task.id)}" title="حذف" aria-label="حذف">🗑</button>
+        </div>`}
       </div>
-      ${ui.bulkMode ? '' : `<div class="task-actions">
-        <button type="button" class="icon-btn icon-btn-xs pin-btn ${task.pinned ? 'pinned' : ''}" data-action="toggle-pin" data-id="${esc(task.id)}" title="${task.pinned ? 'إلغاء التثبيت' : 'تثبيت'}" aria-label="تثبيت">★</button>
-        <button type="button" class="icon-btn icon-btn-xs" data-action="focus-task" data-id="${esc(task.id)}" title="بدء مؤقت بومودورو للمهمة" aria-label="تركيز">⏱</button>
-        <button type="button" class="icon-btn icon-btn-xs" data-action="delete-task" data-id="${esc(task.id)}" title="حذف" aria-label="حذف">🗑</button>
-      </div>`}
+      ${isExpanded ? `<div class="inline-subtasks" data-inline-subtasks="${esc(task.id)}">
+        ${subtasks.map((st) => `<div class="inline-subtask-item ${st.done ? 'done' : ''}">
+          <input type="checkbox" data-action="toggle-inline-subtask" data-task-id="${esc(task.id)}" data-sub-id="${esc(st.id)}" ${st.done ? 'checked' : ''} aria-label="${esc(st.title)}">
+          <span>${esc(st.title)}</span>
+          <button type="button" class="icon-btn icon-btn-xs" data-action="delete-inline-subtask" data-task-id="${esc(task.id)}" data-sub-id="${esc(st.id)}" aria-label="حذف المهمة الفرعية">✕</button>
+        </div>`).join('')}
+        <form class="inline-subtask-add" data-inline-subtask-form="${esc(task.id)}">
+          <input type="text" placeholder="أضف مهمة فرعية..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
+        </form>
+      </div>` : ''}
     </article>`;
   }
 
