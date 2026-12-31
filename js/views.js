@@ -661,38 +661,55 @@
     const countParts = (key) => q.juz.reduce((sum, j) => sum + (j[key] || []).filter(Boolean).length, 0);
     const countFullJuz = (key) => q.juz.filter((j) => (j[key] || []).every(Boolean)).length;
 
-    const memPct = Math.round((countParts('mem') / 120) * 100);
-    const revPct = Math.round((countParts('rev') / 120) * 100);
+    const memPartsTotal = countParts('mem');
+    const memPct = Math.round((memPartsTotal / 120) * 100);
+    const revMemPartsDone = q.juz.reduce((sum, j) => {
+      return sum + [0, 1, 2, 3].filter((i) => j.mem[i] && j.rev[i]).length;
+    }, 0);
+    const revPct = memPartsTotal > 0 ? Math.round((revMemPartsDone / memPartsTotal) * 100) : 0;
     const readPct = Math.round((countParts('read') / 120) * 100);
 
     const memFull = countFullJuz('mem');
-    const revFull = countFullJuz('rev');
+    const memStartedJuz = q.juz.filter((j) => (j.mem || []).some(Boolean));
+    const revFull = memStartedJuz.filter((j) => [0, 1, 2, 3].every((i) => !j.mem[i] || j.rev[i])).length;
     const readFull = countFullJuz('read');
 
-    const cards = q.juz.map((j) => {
+    const visibleJuz = tab === 'rev' ? memStartedJuz : q.juz;
+
+    const cards = visibleJuz.length ? visibleJuz.map((j) => {
       const arr = j[tab] || [false, false, false, false];
-      const doneCount = arr.filter(Boolean).length;
-      const isComplete = doneCount === 4;
-      const isPartial = doneCount > 0 && doneCount < 4;
+      const memArr = j.mem || [false, false, false, false];
+      const relevantIndices = tab === 'rev' ? [0, 1, 2, 3].filter((i) => memArr[i]) : [0, 1, 2, 3];
+      const doneCount = relevantIndices.filter((i) => arr[i]).length;
+      const totalCount = relevantIndices.length;
+      const isComplete = totalCount > 0 && doneCount === totalCount;
+      const isPartial = doneCount > 0 && doneCount < totalCount;
       const stateCls = isComplete ? 'complete' : (isPartial ? 'partial' : '');
 
       let partsHtml = '';
       if (isHalves) {
+        const h1Allowed = tab !== 'rev' || (memArr[0] && memArr[1]);
+        const h2Allowed = tab !== 'rev' || (memArr[2] && memArr[3]);
         const h1 = arr[0] && arr[1];
         const h2 = arr[2] && arr[3];
         partsHtml = `<div class="juz-parts halves">
-          <button type="button" class="juz-part-btn ${h1 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="0">النصف 1</button>
-          <button type="button" class="juz-part-btn ${h2 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="1">النصف 2</button>
+          ${h1Allowed ? `<button type="button" class="juz-part-btn ${h1 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="0">النصف 1</button>` : `<button type="button" class="juz-part-btn" disabled style="opacity:0.35;cursor:not-allowed">النصف 1</button>`}
+          ${h2Allowed ? `<button type="button" class="juz-part-btn ${h2 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="1">النصف 2</button>` : `<button type="button" class="juz-part-btn" disabled style="opacity:0.35;cursor:not-allowed">النصف 2</button>`}
         </div>`;
       } else {
         partsHtml = `<div class="juz-parts">
-          ${[0, 1, 2, 3].map((idx) => `<button type="button" class="juz-part-btn ${arr[idx] ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="${idx}">ربع ${idx + 1}</button>`).join('')}
+          ${[0, 1, 2, 3].map((idx) => {
+            const allowed = tab !== 'rev' || memArr[idx];
+            return allowed
+              ? `<button type="button" class="juz-part-btn ${arr[idx] ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="${idx}">ربع ${idx + 1}</button>`
+              : `<button type="button" class="juz-part-btn" disabled style="opacity:0.35;cursor:not-allowed" title="غير محفوظ بعد">ربع ${idx + 1}</button>`;
+          }).join('')}
         </div>`;
       }
 
       const ratioText = isHalves
-        ? `${(arr[0] && arr[1] ? 1 : 0) + (arr[2] && arr[3] ? 1 : 0)}/2`
-        : `${doneCount}/4`;
+        ? `${((arr[0] && arr[1] ? 1 : 0) + (arr[2] && arr[3] ? 1 : 0))}/${tab === 'rev' ? ((memArr[0] && memArr[1] ? 1 : 0) + (memArr[2] && memArr[3] ? 1 : 0)) : 2}`
+        : `${doneCount}/${totalCount}`;
 
       return `<div class="juz-card ${stateCls}">
         <div class="juz-head">
@@ -706,7 +723,7 @@
         ${partsHtml}
         ${tab === 'rev' && j.lastRevAt ? `<div style="font-size:11px;color:var(--text-faint)">آخر مراجعة: ${esc(U.formatDateTimeShort(j.lastRevAt))}</div>` : ''}
       </div>`;
-    }).join('');
+    }).join('') : `<div style="grid-column:1/-1;text-align:center;padding:36px 16px;color:var(--text-faint);border:1.5px dashed var(--border);border-radius:16px">لا توجد أجزاء محفوظة بعد — حدّد ما حفظته في تبويب <strong>🎯 الحفظ</strong> لتظهر لك هنا للمراجعة.</div>`;
 
     return `<div class="quran-wrap">
       <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
@@ -718,7 +735,7 @@
         <div class="kpi-card">
           <span class="kpi-label">🔁 المراجعة الحالية</span>
           <span class="kpi-value" style="color:var(--info)">${revPct}%</span>
-          <span class="kpi-sub">${revFull} / 30 جزءاً مراجعاً</span>
+          <span class="kpi-sub">${revFull} / ${memStartedJuz.length} من المحفوظ</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">📖 الختمة (القراءة)</span>
