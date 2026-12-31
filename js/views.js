@@ -653,6 +653,126 @@
     `;
   }
 
+  function buildAreaChartSvg(days, key, color, gradId) {
+    const maxVal = Math.max(4, ...days.map((d) => d[key] || 0));
+    const width = 620;
+    const height = 210;
+    const padL = 32, padR = 18, padT = 18, padB = 30;
+    const innerW = width - padL - padR;
+    const innerH = height - padT - padB;
+    const step = days.length > 1 ? innerW / (days.length - 1) : innerW;
+
+    const gridSteps = 4;
+    const grid = Array.from({ length: gridSteps + 1 }, (_, i) => {
+      const frac = i / gridSteps;
+      const y = padT + innerH - frac * innerH;
+      const val = Math.round(maxVal * frac);
+      return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="4 4"/>
+        <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-faint)">${val}</text>`;
+    }).join('');
+
+    const pts = days.map((d, i) => {
+      const v = d[key] || 0;
+      const x = padL + i * step;
+      const y = padT + innerH - (v / maxVal) * innerH;
+      return { x, y, v, label: d.label, isToday: d.isToday };
+    });
+
+    const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x} ${padT + innerH} L ${pts[0].x} ${padT + innerH} Z`;
+
+    const dots = pts.map((p) => `
+      <g>
+        <title>${esc(p.label)}: ${p.v}</title>
+        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="var(--bg-elevated)" stroke="${color}" stroke-width="2.5"/>
+      </g>
+    `).join('');
+
+    const xLabels = pts.map((p, i) => {
+      if (i % 2 !== 0 && !p.isToday && days.length > 8) return '';
+      return `<text x="${p.x}" y="${height - 8}" text-anchor="middle" font-size="11" font-weight="${p.isToday ? '800' : '500'}" fill="${p.isToday ? color : 'var(--text-faint)'}">${esc(p.label)}</text>`;
+    }).join('');
+
+    return `<svg viewBox="0 0 ${width} ${height}" width="100%" style="display:block;direction:ltr">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      ${grid}
+      <path d="${areaPath}" fill="url(#${gradId})"/>
+      <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots}
+      ${xLabels}
+    </svg>`;
+  }
+
+  function renderQuranStatsSubView(q) {
+    const today = U.todayKey();
+    const history = q.history || {};
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const key = U.addDays(today, -i);
+      const entry = history[key] || { mem: 0, rev: 0, read: 0 };
+      const total = (entry.mem || 0) + (entry.rev || 0) + (entry.read || 0);
+      const d = U.fromDateKey(key);
+      days.push({
+        key,
+        label: i === 0 ? 'اليوم' : String(d ? d.getDate() : ''),
+        isToday: i === 0,
+        mem: entry.mem || 0,
+        rev: entry.rev || 0,
+        read: entry.read || 0,
+        total
+      });
+    }
+
+    let qStreak = 0;
+    const hasAct = (k) => {
+      const e = history[k];
+      return e && ((e.mem || 0) + (e.rev || 0) + (e.read || 0)) > 0;
+    };
+    let cursor = hasAct(today) ? today : U.addDays(today, -1);
+    while (hasAct(cursor)) {
+      qStreak++;
+      cursor = U.addDays(cursor, -1);
+    }
+
+    const todayEntry = history[today] || { mem: 0, rev: 0, read: 0 };
+    const todayTotal = (todayEntry.mem || 0) + (todayEntry.rev || 0) + (todayEntry.read || 0);
+
+    return `<div style="display:flex;flex-direction:column;gap:14px">
+      <div class="chart-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="margin:0">📈 زخم إنجاز القرآن (آخر 14 يوماً)</h3>
+            <div style="font-size:12px;color:var(--text-muted)">إجمالي الأرباع اليوم: <strong>${todayTotal}</strong> (حفظ: ${todayEntry.mem || 0} · مراجعة: ${todayEntry.rev || 0} · قراءة: ${todayEntry.read || 0})</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="badge" style="font-size:13px;padding:5px 12px;background:color-mix(in srgb,var(--warning) 16%,transparent);color:var(--warning)">🔥 سلسلة الالتزام: ${qStreak} يوم</span>
+          </div>
+        </div>
+        ${buildAreaChartSvg(days, 'total', '#3b82f6', 'qGradTotal')}
+      </div>
+
+      <div class="charts-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="chart-card">
+          <h3>🎯 الحفظ (أرباع/يوم)</h3>
+          ${buildAreaChartSvg(days.slice(-7), 'mem', '#10b981', 'qGradMem')}
+        </div>
+        <div class="chart-card">
+          <h3>🔁 المراجعة (أرباع/يوم)</h3>
+          ${buildAreaChartSvg(days.slice(-7), 'rev', '#0ea5e9', 'qGradRev')}
+        </div>
+        <div class="chart-card">
+          <h3>📖 القراءة (أرباع/يوم)</h3>
+          ${buildAreaChartSvg(days.slice(-7), 'read', '#8b5cf6', 'qGradRead')}
+        </div>
+      </div>
+    </div>`;
+  }
+
   function renderQuranView(store, ui) {
     const q = store.getQuran();
     const tab = ui.quranTab || 'mem'; // 'mem' | 'rev' | 'read'
@@ -749,19 +869,20 @@
           <button type="button" class="view-tab ${tab === 'mem' ? 'active' : ''}" data-action="quran-tab" data-tab="mem">🎯 الحفظ</button>
           <button type="button" class="view-tab ${tab === 'rev' ? 'active' : ''}" data-action="quran-tab" data-tab="rev">🔁 المراجعة</button>
           <button type="button" class="view-tab ${tab === 'read' ? 'active' : ''}" data-action="quran-tab" data-tab="read">📖 القراءة</button>
+          <button type="button" class="view-tab ${tab === 'stats' ? 'active' : ''}" data-action="quran-tab" data-tab="stats">📊 الإحصائيات</button>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        ${tab === 'stats' ? '' : `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="view-tabs">
             <button type="button" class="view-tab ${!isHalves ? 'active' : ''}" data-action="quran-split" data-split="quarters">أرباع (4)</button>
             <button type="button" class="view-tab ${isHalves ? 'active' : ''}" data-action="quran-split" data-split="halves">أنصاف (2)</button>
           </div>
           ${tab === 'rev' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="quran-reset" data-tab="rev">دورة مراجعة جديدة</button>` : ''}
           ${tab === 'read' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="quran-reset" data-tab="read">بدء ختمة جديدة</button>` : ''}
-        </div>
+        </div>`}
       </div>
 
-      <div class="quran-grid">${cards}</div>
+      ${tab === 'stats' ? renderQuranStatsSubView(q) : `<div class="quran-grid">${cards}</div>`}
     </div>`;
   }
 

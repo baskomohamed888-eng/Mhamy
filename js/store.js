@@ -28,6 +28,7 @@
     return {
       splitMode: 'quarters', // 'quarters' | 'halves'
       khatmahCount: 0,
+      history: {},
       juz
     };
   }
@@ -743,7 +744,18 @@
       if (!this.state.settings.quran || !Array.isArray(this.state.settings.quran.juz)) {
         this.state.settings.quran = defaultQuranState();
       }
+      if (!this.state.settings.quran.history || typeof this.state.settings.quran.history !== 'object') {
+        this.state.settings.quran.history = {};
+      }
       return this.state.settings.quran;
+    }
+
+    _logQuranHistory(tab, delta) {
+      if (!delta) return;
+      const q = this.getQuran();
+      const key = U.todayKey();
+      if (!q.history[key]) q.history[key] = { mem: 0, rev: 0, read: 0 };
+      q.history[key][tab] = Math.max(0, (Number(q.history[key][tab]) || 0) + delta);
     }
 
     setQuranSplitMode(mode) {
@@ -756,6 +768,7 @@
       const q = this.getQuran();
       const item = q.juz.find((j) => j.num === Number(juzNum));
       if (!item || !['mem', 'rev', 'read'].includes(tab)) return;
+      const before = item[tab].filter(Boolean).length;
       if (q.splitMode === 'halves') {
         const pair = partIdx === 0 ? [0, 1] : [2, 3];
         const nextVal = !(item[tab][pair[0]] && item[tab][pair[1]]);
@@ -764,6 +777,8 @@
       } else {
         item[tab][partIdx] = !item[tab][partIdx];
       }
+      const after = item[tab].filter(Boolean).length;
+      this._logQuranHistory(tab, after - before);
       if (tab === 'rev' && item.rev.some(Boolean)) {
         item.lastRevAt = new Date().toISOString();
       }
@@ -774,8 +789,11 @@
       const q = this.getQuran();
       const item = q.juz.find((j) => j.num === Number(juzNum));
       if (!item || !['mem', 'rev', 'read'].includes(tab)) return;
+      const before = item[tab].filter(Boolean).length;
       const allDone = item[tab].every(Boolean);
       item[tab] = [!allDone, !allDone, !allDone, !allDone];
+      const after = item[tab].filter(Boolean).length;
+      this._logQuranHistory(tab, after - before);
       if (tab === 'rev' && !allDone) {
         item.lastRevAt = new Date().toISOString();
       }
