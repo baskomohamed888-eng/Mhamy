@@ -697,8 +697,9 @@
       return `<div class="juz-card ${stateCls}">
         <div class="juz-head">
           <strong>الجزء ${j.num}</strong>
-          <div style="display:flex;align-items:center;gap:6px">
+          <div style="display:flex;align-items:center;gap:5px">
             <span class="badge">${isComplete ? 'مكتمل ✓' : ratioText}</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" data-action="quran-to-today" data-juz="${j.num}" title="إضافة الجزء/الجزء التالي إلى مهام اليوم">📅 لليوم</button>
             <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" data-action="quran-whole" data-juz="${j.num}" title="تحديد/إلغاء الجزء كاملاً">الكل</button>
           </div>
         </div>

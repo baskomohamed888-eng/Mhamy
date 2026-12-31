@@ -467,6 +467,36 @@
       if (action === 'quran-split') { store.setQuranSplitMode(act.dataset.split); return; }
       if (action === 'quran-part') { store.toggleQuranPart(act.dataset.juz, ui.quranTab, Number(act.dataset.part)); return; }
       if (action === 'quran-whole') { store.toggleQuranWholeJuz(act.dataset.juz, ui.quranTab); return; }
+      if (action === 'quran-to-today') {
+        const juzNum = Number(act.dataset.juz);
+        const q = store.getQuran();
+        const item = q.juz.find((j) => j.num === juzNum);
+        if (!item) return;
+        const tabLabels = { mem: 'حفظ', rev: 'مراجعة', read: 'قراءة' };
+        const actLabel = tabLabels[ui.quranTab] || 'ورد';
+        const arr = item[ui.quranTab] || [false, false, false, false];
+        let partLabel = '';
+        if (q.splitMode === 'halves') {
+          const h1 = arr[0] && arr[1];
+          const h2 = arr[2] && arr[3];
+          if (!h1) partLabel = 'النصف 1';
+          else if (!h2) partLabel = 'النصف 2';
+        } else {
+          const idx = arr.findIndex((v) => !v);
+          if (idx !== -1) partLabel = `ربع ${idx + 1}`;
+        }
+        const title = partLabel
+          ? `${actLabel} الجزء ${juzNum} (${partLabel})`
+          : `${actLabel} الجزء ${juzNum} كاملاً`;
+        store.addTask({
+          title,
+          tags: ['قرآن'],
+          dueDate: U.todayKey(),
+          priority: 3
+        });
+        showToast(`تمت إضافة "${title}" إلى مهام اليوم 📅`);
+        return;
+      }
       if (action === 'quran-reset') {
         const t = act.dataset.tab;
         store.resetQuranCycle(t);
