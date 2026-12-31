@@ -33,6 +33,13 @@
       }).join('')}</div>`;
     }
 
+    const quranBtn = document.getElementById('openQuranNavBtn');
+    if (quranBtn) {
+      const qActive = ui.navType === 'quran';
+      quranBtn.classList.toggle('active', qActive);
+      quranBtn.setAttribute('aria-current', qActive ? 'page' : 'false');
+    }
+
     // Projects
     const projEl = document.getElementById('projectsList');
     if (projEl) {
@@ -75,6 +82,9 @@
   }
 
   function getPageHeading(store, ui) {
+    if (ui.navType === 'quran') {
+      return { title: '📖 متابعة القرآن الكريم', sub: 'الحفظ والمراجعة والقراءة — منفصل عن المهام اليومية' };
+    }
     if (ui.navType === 'smart') {
       const item = SMART_LISTS.find((s) => s.id === ui.navId) || SMART_LISTS[0];
       return { title: `${item.icon} ${item.label}`, sub: U.formatDateAr(U.todayKey(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
@@ -643,6 +653,100 @@
     `;
   }
 
+  function renderQuranView(store, ui) {
+    const q = store.getQuran();
+    const tab = ui.quranTab || 'mem'; // 'mem' | 'rev' | 'read'
+    const isHalves = q.splitMode === 'halves';
+
+    const countParts = (key) => q.juz.reduce((sum, j) => sum + (j[key] || []).filter(Boolean).length, 0);
+    const countFullJuz = (key) => q.juz.filter((j) => (j[key] || []).every(Boolean)).length;
+
+    const memPct = Math.round((countParts('mem') / 120) * 100);
+    const revPct = Math.round((countParts('rev') / 120) * 100);
+    const readPct = Math.round((countParts('read') / 120) * 100);
+
+    const memFull = countFullJuz('mem');
+    const revFull = countFullJuz('rev');
+    const readFull = countFullJuz('read');
+
+    const cards = q.juz.map((j) => {
+      const arr = j[tab] || [false, false, false, false];
+      const doneCount = arr.filter(Boolean).length;
+      const isComplete = doneCount === 4;
+      const isPartial = doneCount > 0 && doneCount < 4;
+      const stateCls = isComplete ? 'complete' : (isPartial ? 'partial' : '');
+
+      let partsHtml = '';
+      if (isHalves) {
+        const h1 = arr[0] && arr[1];
+        const h2 = arr[2] && arr[3];
+        partsHtml = `<div class="juz-parts halves">
+          <button type="button" class="juz-part-btn ${h1 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="0">النصف 1</button>
+          <button type="button" class="juz-part-btn ${h2 ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="1">النصف 2</button>
+        </div>`;
+      } else {
+        partsHtml = `<div class="juz-parts">
+          ${[0, 1, 2, 3].map((idx) => `<button type="button" class="juz-part-btn ${arr[idx] ? 'active' : ''}" data-action="quran-part" data-juz="${j.num}" data-part="${idx}">ربع ${idx + 1}</button>`).join('')}
+        </div>`;
+      }
+
+      const ratioText = isHalves
+        ? `${(arr[0] && arr[1] ? 1 : 0) + (arr[2] && arr[3] ? 1 : 0)}/2`
+        : `${doneCount}/4`;
+
+      return `<div class="juz-card ${stateCls}">
+        <div class="juz-head">
+          <strong>الجزء ${j.num}</strong>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="badge">${isComplete ? 'مكتمل ✓' : ratioText}</span>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 7px;font-size:11px" data-action="quran-whole" data-juz="${j.num}" title="تحديد/إلغاء الجزء كاملاً">الكل</button>
+          </div>
+        </div>
+        ${partsHtml}
+        ${tab === 'rev' && j.lastRevAt ? `<div style="font-size:11px;color:var(--text-faint)">آخر مراجعة: ${esc(U.formatDateTimeShort(j.lastRevAt))}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    return `<div class="quran-wrap">
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="kpi-card">
+          <span class="kpi-label">🎯 الحفظ العام</span>
+          <span class="kpi-value" style="color:var(--success)">${memPct}%</span>
+          <span class="kpi-sub">${memFull} / 30 جزءاً مكتملاً</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">🔁 المراجعة الحالية</span>
+          <span class="kpi-value" style="color:var(--info)">${revPct}%</span>
+          <span class="kpi-sub">${revFull} / 30 جزءاً مراجعاً</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">📖 الختمة (القراءة)</span>
+          <span class="kpi-value" style="color:var(--accent)">${readPct}%</span>
+          <span class="kpi-sub">${readFull} / 30 جزءاً · ختمات: ${q.khatmahCount || 0}</span>
+        </div>
+      </div>
+
+      <div class="quran-toolbar">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="view-tab ${tab === 'mem' ? 'active' : ''}" data-action="quran-tab" data-tab="mem">🎯 الحفظ</button>
+          <button type="button" class="view-tab ${tab === 'rev' ? 'active' : ''}" data-action="quran-tab" data-tab="rev">🔁 المراجعة</button>
+          <button type="button" class="view-tab ${tab === 'read' ? 'active' : ''}" data-action="quran-tab" data-tab="read">📖 القراءة</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="view-tabs">
+            <button type="button" class="view-tab ${!isHalves ? 'active' : ''}" data-action="quran-split" data-split="quarters">أرباع (4)</button>
+            <button type="button" class="view-tab ${isHalves ? 'active' : ''}" data-action="quran-split" data-split="halves">أنصاف (2)</button>
+          </div>
+          ${tab === 'rev' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="quran-reset" data-tab="rev">دورة مراجعة جديدة</button>` : ''}
+          ${tab === 'read' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="quran-reset" data-tab="read">بدء ختمة جديدة</button>` : ''}
+        </div>
+      </div>
+
+      <div class="quran-grid">${cards}</div>
+    </div>`;
+  }
+
   global.TodoViews = {
     SMART_LISTS,
     renderSidebar,
@@ -652,6 +756,7 @@
     renderCalendarView,
     renderMatrixView,
     renderStatsView,
+    renderQuranView,
     renderDetailPanel
   };
 })(window);

@@ -16,6 +16,7 @@
     selectedTaskId: null,
     focusedTaskId: null,
     notesPreview: false,
+    quranTab: 'mem',
     expandedTaskIds: new Set(),
     bulkMode: false,
     bulkIds: new Set(),
@@ -111,11 +112,15 @@
     document.getElementById('groupBySelect').value = store.state.settings.groupBy || 'none';
     document.getElementById('sortBySelect').value = store.state.settings.sortBy || 'manual';
 
+    const isQuran = ui.navType === 'quran';
     const listControls = document.getElementById('listControls');
-    listControls.hidden = ui.view !== 'list';
+    listControls.hidden = isQuran || ui.view !== 'list';
 
     const quickAddSection = document.getElementById('quickAddSection');
-    quickAddSection.hidden = ui.view === 'stats';
+    quickAddSection.hidden = isQuran || ui.view === 'stats';
+
+    const viewTabsEl = document.querySelector('.toolbar .view-tabs');
+    if (viewTabsEl) viewTabsEl.hidden = isQuran;
 
     document.querySelectorAll('.view-tab').forEach((btn) => {
       const active = btn.dataset.view === ui.view;
@@ -149,13 +154,17 @@
       if (!store.getTask(id)) ui.bulkIds.delete(id);
     }
 
-    switch (ui.view) {
-      case 'kanban': container.innerHTML = V.renderKanbanView(tasks, store, ui); break;
-      case 'calendar': container.innerHTML = V.renderCalendarView(tasks, store, ui); break;
-      case 'matrix': container.innerHTML = V.renderMatrixView(tasks, store, ui); break;
-      case 'stats': container.innerHTML = V.renderStatsView(store); break;
-      case 'list':
-      default: container.innerHTML = V.renderListView(tasks, store, ui); break;
+    if (ui.navType === 'quran') {
+      container.innerHTML = V.renderQuranView(store, ui);
+    } else {
+      switch (ui.view) {
+        case 'kanban': container.innerHTML = V.renderKanbanView(tasks, store, ui); break;
+        case 'calendar': container.innerHTML = V.renderCalendarView(tasks, store, ui); break;
+        case 'matrix': container.innerHTML = V.renderMatrixView(tasks, store, ui); break;
+        case 'stats': container.innerHTML = V.renderStatsView(store); break;
+        case 'list':
+        default: container.innerHTML = V.renderListView(tasks, store, ui); break;
+      }
     }
 
     if (!skipDetail) {
@@ -454,6 +463,16 @@
     if (act) {
       const action = act.dataset.action;
       const id = act.dataset.id;
+      if (action === 'quran-tab') { ui.quranTab = act.dataset.tab; renderMain({ skipDetail: true }); return; }
+      if (action === 'quran-split') { store.setQuranSplitMode(act.dataset.split); return; }
+      if (action === 'quran-part') { store.toggleQuranPart(act.dataset.juz, ui.quranTab, Number(act.dataset.part)); return; }
+      if (action === 'quran-whole') { store.toggleQuranWholeJuz(act.dataset.juz, ui.quranTab); return; }
+      if (action === 'quran-reset') {
+        const t = act.dataset.tab;
+        store.resetQuranCycle(t);
+        showToast(t === 'read' ? 'بدأت ختمة جديدة 📖' : 'بدأت دورة مراجعة جديدة 🔁');
+        return;
+      }
       if (action === 'toggle-subtasks') {
         e.stopPropagation();
         if (ui.expandedTaskIds.has(id)) ui.expandedTaskIds.delete(id);

@@ -14,6 +14,24 @@
 
   const PROJECT_EMOJIS = ['📁', '💼', '🚀', '🏠', '📚', '💡', '🎯', '🛒', '💪', '🎨', '🔧', '💰', '✈️', '🌱', '⚡', '🧠'];
 
+  function defaultQuranState() {
+    const juz = [];
+    for (let i = 1; i <= 30; i++) {
+      juz.push({
+        num: i,
+        mem: [false, false, false, false],
+        rev: [false, false, false, false],
+        read: [false, false, false, false],
+        lastRevAt: null
+      });
+    }
+    return {
+      splitMode: 'quarters', // 'quarters' | 'halves'
+      khatmahCount: 0,
+      juz
+    };
+  }
+
   function defaultSettings() {
     return {
       theme: 'auto', // 'light' | 'dark' | 'auto'
@@ -25,7 +43,8 @@
       pomoLongMin: 15,
       soundEnabled: true,
       confettiEnabled: true,
-      notificationsEnabled: false
+      notificationsEnabled: false,
+      quran: defaultQuranState()
     };
   }
 
@@ -309,6 +328,9 @@
       firedReminders: {}
     }, raw);
     s.settings = Object.assign(defaultSettings(), raw.settings || {});
+    if (!s.settings.quran || !Array.isArray(s.settings.quran.juz) || s.settings.quran.juz.length !== 30) {
+      s.settings.quran = defaultQuranState();
+    }
     s.tasks = Array.isArray(raw.tasks) ? raw.tasks.map((t, idx) => normalizeTask(t, idx)) : [];
     s.projects = Array.isArray(raw.projects) ? raw.projects : [];
     s.tags = Array.isArray(raw.tags) ? raw.tags : [];
@@ -714,6 +736,62 @@
     updateSettings(patch) {
       Object.assign(this.state.settings, patch);
       this.emit('settings');
+    }
+
+    /* Quran Tracker */
+    getQuran() {
+      if (!this.state.settings.quran || !Array.isArray(this.state.settings.quran.juz)) {
+        this.state.settings.quran = defaultQuranState();
+      }
+      return this.state.settings.quran;
+    }
+
+    setQuranSplitMode(mode) {
+      const q = this.getQuran();
+      q.splitMode = mode === 'halves' ? 'halves' : 'quarters';
+      this.emit('quran-update');
+    }
+
+    toggleQuranPart(juzNum, tab, partIdx) {
+      const q = this.getQuran();
+      const item = q.juz.find((j) => j.num === Number(juzNum));
+      if (!item || !['mem', 'rev', 'read'].includes(tab)) return;
+      if (q.splitMode === 'halves') {
+        const pair = partIdx === 0 ? [0, 1] : [2, 3];
+        const nextVal = !(item[tab][pair[0]] && item[tab][pair[1]]);
+        item[tab][pair[0]] = nextVal;
+        item[tab][pair[1]] = nextVal;
+      } else {
+        item[tab][partIdx] = !item[tab][partIdx];
+      }
+      if (tab === 'rev' && item.rev.some(Boolean)) {
+        item.lastRevAt = new Date().toISOString();
+      }
+      this.emit('quran-update');
+    }
+
+    toggleQuranWholeJuz(juzNum, tab) {
+      const q = this.getQuran();
+      const item = q.juz.find((j) => j.num === Number(juzNum));
+      if (!item || !['mem', 'rev', 'read'].includes(tab)) return;
+      const allDone = item[tab].every(Boolean);
+      item[tab] = [!allDone, !allDone, !allDone, !allDone];
+      if (tab === 'rev' && !allDone) {
+        item.lastRevAt = new Date().toISOString();
+      }
+      this.emit('quran-update');
+    }
+
+    resetQuranCycle(tab) {
+      const q = this.getQuran();
+      if (tab === 'read') {
+        const allRead = q.juz.every((j) => j.read.every(Boolean));
+        if (allRead) q.khatmahCount = (q.khatmahCount || 0) + 1;
+        q.juz.forEach((j) => { j.read = [false, false, false, false]; });
+      } else if (tab === 'rev') {
+        q.juz.forEach((j) => { j.rev = [false, false, false, false]; });
+      }
+      this.emit('quran-update');
     }
 
     markReminderFired(taskId, reminderValue) {
